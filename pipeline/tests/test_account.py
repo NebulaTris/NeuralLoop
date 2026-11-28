@@ -57,6 +57,19 @@ def test_sign_in_uses_chrome_when_installed_and_reports_the_account(monkeypatch)
     assert json.loads(lines[-1].removeprefix("Account: ")) == {"signedIn": True, "email": "pip@example.com"}
 
 
+def test_sign_in_always_shows_googles_sign_in_page(monkeypatch):
+    """The login browser keeps its own profile; when Google has expired that profile's session, reusing it
+    "signs in" with the stale cookies in a second and closes the window before anyone can type. A person
+    who asks to sign in always gets a fresh window (which is also how they switch accounts)."""
+    calls = []
+    ok = json.dumps({"status": "ok", "account": {"email": "pip@example.com"}})
+    monkeypatch.setattr(account.subprocess, "run", fake_run([(0, ""), (0, ok)], calls))
+    monkeypatch.setattr(account, "_cli", lambda: ["/venv/bin/python", "-m", "notebooklm"])
+    monkeypatch.setattr(account, "_chrome_installed", lambda: True)
+    account.sign_in(lambda line: None)
+    assert "--fresh" in calls[0]
+
+
 def test_sign_in_that_does_not_finish_says_how_to_retry(monkeypatch, tmp_path):
     lines = []
     monkeypatch.setattr(account.subprocess, "run", fake_run([(1, ""), (1, "{}")], []))

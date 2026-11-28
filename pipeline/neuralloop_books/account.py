@@ -112,8 +112,12 @@ def sign_in(log: Callable[[str], None]) -> int:
             log("  setup: Getting a browser for Google sign-in (the first time only, about 150 MB)…")
     log("  setup: A browser window is opening. Sign in to Google there, then come back.")
     with contextlib.suppress(subprocess.TimeoutExpired):  # the status check below says it didn't finish
+        # --fresh: the login's browser keeps its own profile, and when Google has expired that profile's
+        # session, reusing it "signs in" with the stale cookies and closes the window in a second, before
+        # anyone can type. Someone who asked to sign in always gets Google's sign-in page (and can switch
+        # accounts there).
         _run_login(
-            [*cli, "login", "--browser", browser, "--browser-timeout", str(SIGN_IN_TIMEOUT)],
+            [*cli, "login", "--fresh", "--browser", browser, "--browser-timeout", str(SIGN_IN_TIMEOUT)],
             env,
             SIGN_IN_TIMEOUT + 60,  # never wait forever on a browser that hangs
         )
